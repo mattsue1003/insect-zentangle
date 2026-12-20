@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>昆蟲禪繞畫</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:4vw 4%;background:#f5f3eb;color:#203e36;font:16px system-ui}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}small{letter-spacing:3px;color:#876337;font-weight:700}h1{margin:5px 0 18px;font: bold 34px serif;letter-spacing:4px}button{font:inherit;background:white;border:1px solid #d3d9ce;border-radius:10px;padding:9px 14px;color:inherit;cursor:pointer}button:hover{border-color:#357360}button.on,#save{background:#215747;color:white}main{display:grid;grid-template-columns:1fr 290px;gap:20px;margin-top:20px}article,aside{background:white;border-radius:20px;padding:20px}article{text-align:center;align-content:center}#art svg{width:100%;display:block}#art [data-i]{cursor:pointer}#art [data-i]:hover{stroke:#bf652e;stroke-width:4}h3{margin:5px 0 12px}#tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tiles button{padding:5px;font-size:14px}#tiles svg{display:block;width:100%;margin-bottom:3px;border-radius:6px}#colors{display:flex;justify-content:space-between;margin:20px 3px}#colors button{border-radius:50%;width:30px;height:30px;padding:0}#colors .on{outline:2px solid #29463c;outline-offset:3px}p{line-height:1.7;color:#51655c;font-size:15px}footer{margin-top:16px}button:disabled{opacity:.4}figure{margin:0}figcaption{letter-spacing:4px;font-weight:600} @media(max-width:760px){main{display:block}aside{margin-top:12px}#tiles{grid-template-columns:repeat(4,1fr)}article{padding:6px 6px 14px}button{padding:8px 10px}#art svg{max-height:45vh}}@media print{body{background:white}header,nav,aside{display:none}main{display:block}#art svg{max-height:235mm}}
+</style>
+<header><div><small>FIELD NOTES ・ 01</small><h1>昆蟲禪繞畫</h1></div><div><button onclick="print()">列印</button> <button id="save">下載 PNG</button></div></header>
+<nav></nav><main><article><figure><div id="art"></div><figcaption></figcaption></figure></article>
+<aside><h3>選擇紋樣</h3><div id="tiles"></div><div id="colors"></div><label><input type="checkbox" id="mirror" checked> 左右對稱填入</label><p>選好紋樣和顏色，點一下昆蟲的翅膀或身體。選「留白」可擦除單一區塊。</p><footer><button id="undo">復原</button><button id="clearAll">空白線稿</button><button id="sample">示範</button><button id="shuffle">隨機搭配</button></footer></aside></main>
+<script>
+const $=s=>document.querySelector(s), ink='#172e2b', palette=[ink,'#237d71','#b74f36','#bb831d','#446ca4','#895585'], labels=['魚鱗','葉脈','花瓣','菱格','漣漪','星點','實色','留白']
+const motifs=['M0 20Q10 0 20 20M0 14Q10 -6 20 14M0 8Q10 -12 20 8','M10 0V20M0 0L10 10L20 0M0 10L10 20L20 10','M10 10Q-4 9 1 1Q9 -4 10 10Q11 -4 19 1Q24 9 10 10Q24 11 19 19Q11 24 10 10Q9 24 1 19Q-4 11 10 10','M10 0L20 10L10 20L0 10ZM10 6L14 10L10 14L6 10Z','M0 5Q5 0 10 5T20 5M0 11Q5 6 10 11T20 11M0 17Q5 12 10 17T20 17','M10 2Q10 10 18 10Q10 10 10 18Q10 10 2 10Q10 10 10 2Z']
+function defs(){return '<defs>'+palette.map((c,j)=>motifs.map((d,i)=>`<pattern id="p${j}${i}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="white"/><path d="${d}" stroke="${c}" stroke-width="1.45" fill="none"/>${i===5?'<circle r="2.6" fill="'+c+'"/>':''}</pattern>`).join('')).join('')+'</defs>'}
+const names=['蝴蝶','蜻蜓','瓢蟲','蜜蜂','鍬形蟲','長尾水青蛾']
+let n=0,t=0,c=0,states=names.map(()=>({paint:{},history:[],mode:1}))
+const fill=([i,j])=>i===7?'white':i===6?palette[j]:'url(#p'+j+i+')'
+function controls(){
+$('nav').innerHTML=names.map((x,i)=>`<button class="${i===n?'on':''}" onclick="n=${i};controls();draw()">${x}</button>`).join('')
+$('#tiles').innerHTML=labels.map((x,i)=>`<button class="${i===t?'on':''}" onclick="t=${i};controls()"><svg viewBox="0 0 60 38"><rect width="60" height="38" fill="${fill([i,c])}"/></svg>${x}</button>`).join('')
+$('#colors').innerHTML=palette.map((x,i)=>`<button aria-label="${['墨黑','青綠','磚紅','金黃','海藍','紫色'][i]}" style="background:${x}" class="${i===c?'on':''}" onclick="c=${i};controls()"></button>`).join('')
+}
+function draw(){
+let s=states[n],out='',k=0,side='',pair=true
+function shape(tag,a,i=7,j=0){let key=k+++side, v=s.paint[key]??(s.mode?[i,j]:[7,0]);out+='<'+tag+' '+a+' data-i="'+key+'" fill="'+fill(v)+'"/>'}
+const P=(d,...v)=>shape('path','d="'+d+'"',...v), E=(x,y,a,b,...v)=>shape('ellipse',`cx="${x}" cy="${y}" rx="${a}" ry="${b}"`,...v),L=d=>out+='<path fill="none" d="'+d+'"/>'
+for(side of ['a','b']){
+k=0;out+='<g transform="translate(320 0) scale('+(side==='a'?1:-1)+' 1)">'
+if(n===0||n===5){
+L('M7 174Q20 106 77 85');E(77,85,6,6,6)
+if(n===5)P('M100 297Q197 324 202 483Q144 450 138 394L65 330Z',1,1)
+P('M0 245C288 170 247 370 180 367Q152 417 115 395Q57 443 0 294Z',0,1)
+P('M0 259C239 192 217 351 163 341Q117 411 0 284Z',4,3)
+E(125,319,38,34,6);E(125,319,28,24,2,2);E(125,319,11,10,6,3)
+P(n===0?'M6 271C13 158 248 3 286 68Q313 125 226 244Q186 301 6 271Z':'M6 271Q46 88 293 131Q267 259 6 271Z',5,0)
+P(n===0?'M6 263Q98 112 261 82Q265 241 6 263Z':'M6 263Q99 132 273 146Q192 233 6 263Z',2,1)
+P(n===0?'M6 263Q96 204 246 158Q201 253 6 263Z':'M6 263Q94 200 209 193Q153 247 6 263Z',1,3)
+E(164,171,27,25,6);E(164,171,17,15,0,2)
+}else if(n===1||n===3){
+if(n===3){L('M10 135Q26 58 78 59M21 179L77 130L114 132M25 225L92 264L147 342M26 239L91 329L103 404');E(78,59,6,6,6)}
+P(n===1?'M0 211C384 163 354 361 123 274Q43 270 0 211Z':'M0 208C313 117 253 417 0 230Z',0,1)
+P(n===1?'M0 211Q170 202 270 266Q155 289 0 211Z':'M0 208Q139 193 198 289Q88 289 0 208Z',1,3)
+P(n===1?'M0 204C85 122 315 109 298 168Q288 211 0 204Z':'M0 217C198 -77 427 172 0 217Z',4,4)
+P(n===1?'M0 204Q145 150 273 157Q233 199 0 204Z':'M0 217Q143 64 228 113Q166 188 0 217Z',2,1)
+}else{
+L('M61 195L153 132L176 62L195 50M102 244L192 212L228 248M99 321L183 366L204 435L225 443')
+if(n===4)P('M22 140Q126 74 33 18L45 61L17 55L32 79L5 106Z',6)
+L('M28 144Q66 87 115 86');E(115,86,8,8,6)
+}
+out+='</g>'
+}
+side='';k=0
+if(n===2||n===4){
+E(320,151,67,57,6);E(320,201,118,75,2,1)
+for(let x of [275,365]){E(x,132,13,13);E(x,132,6,6,6)}
+for(side of ['a','b']){
+k=50;out+='<g transform="translate(320 0) scale('+(side==='a'?1:-1)+' 1)">'
+P(n===2?'M0 188C224 158 223 450 0 454Z':'M0 188C164 155 165 448 0 466Z',n===2?4:1,2)
+if(n===2)for(let [x,y] of [[55,242],[119,306],[63,377]]){E(x,y,31,31,6);E(x,y,21,21,5,3)}
+else {P('M0 188Q169 231 0 466Z',0,3);P('M0 188Q82 242 0 466Z',5)}
+out+='</g>'}
+}else{
+if(n===3){P('M304 400L320 456L336 400Z',6);E(320,320,80,112,6)
+for(let [y,w] of [[271,72],[327,79],[382,66]])P(`M${320-w} ${y}q${w} 33 ${2*w} 0l-7 28q-${w-7} 33 -${2*w-14} 0Z`,0,3)}
+else for(let i=7;i>=0;i--)E(320,227+i*(n===1?32:19),22-i*1.6,24,i%2?4:6,i%2?1:0)
+let y=n===3?150:165,r=n===3?43:24
+E(320,210,r+5,48,1,0);E(320,y,r,r,6)
+for(let a of [-1,1]){let x=320+a*r*.77,b=n===1?21:r*.36;E(x,y-5,b,b);E(x,y-5,b*.53,b*.53,6)}
+}
+$('#art').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 500">'+defs()+'<g stroke="'+ink+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+out+'</g></svg>'
+$('figcaption').textContent=names[n];$('small').textContent='FIELD NOTES ・ 0'+(n+1);$('#undo').disabled=!s.history.length
+}
+function change(action){let s=states[n];s.history.push([s.mode,{...s.paint}]);action(s);draw()}
+$('#art').onclick=e=>{let key=e.target.dataset.i;if(key)change(s=>{s.paint[key]=[t,c];if($('#mirror').checked&&/[ab]$/.test(key))s.paint[key.slice(0,-1)+(key.endsWith('a')?'b':'a')]=[t,c]})}
+$('#undo').onclick=()=>{let s=states[n];[s.mode,s.paint]=s.history.pop();draw()}
+$('#clearAll').onclick=()=>change(s=>{s.mode=0;s.paint={}})
+$('#sample').onclick=()=>change(s=>{s.mode=1;s.paint={}})
+$('#shuffle').onclick=()=>change(s=>{s.paint={};document.querySelectorAll('[data-i]').forEach(el=>{let key=el.dataset.i;s.paint[key]=s.paint[key.replace(/b$/,'a')]||[Math.floor(Math.random()*7),Math.floor(Math.random()*6)]})})
+$('#save').onclick=()=>{let img=new Image(),canvas=document.createElement('canvas'),a=document.createElement('a');canvas.width=3200;canvas.height=2500;a.download=names[n]+'禪繞畫.png';img.onload=()=>{let ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,3200,2500);ctx.drawImage(img,0,0,3200,2500);a.href=canvas.toDataURL();a.click()};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent($('#art svg').outerHTML)}
+controls();draw()
+</script></html>
